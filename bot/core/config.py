@@ -3,6 +3,8 @@ class Settings(BaseSettings):
     TOKEN: str
     DEV_GUILD_ID: int | None = None
     WELCOME_CHANNEL_ID: int | None = None
+    TARGET_CHANNEL_SPAM_ID: int | None = None
+    TARGET_CHANNEL_SPAM_LIST_ID: int | None = None
     RULES_INFO_ID: int | None = None
     
     BAHASA_ROLE : int | None = None
