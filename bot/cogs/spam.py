@@ -16,13 +16,17 @@ class Spam(commands.Cog):
     
     @commands.Cog.listener()
     async def on_ready(self):
-        if self.sent_startup:
-            return
-
+        
         target_channel = self.bot.get_channel(SPAM_CHANNEL_ID)
-        if target_channel:
-            await target_channel.send("Bot is online!")
-            self.sent_startup = True
+        
+        recent_messages = [msg async for msg in target_channel.history(limit=5)]
+        already_sent = any(msg.author == self.bot.user for msg in recent_messages)
+        if not already_sent:
+            embed = discord.Embed(
+                title="JANGAN KIRIM PESAN/CHAT DI CHANNEL INI!/DONT CHAT HERE!",
+                description="Channel ini digunakan untuk menangkap spam. Siapapun yang mengirim pesan/chat di sini akan di kick", 
+                color=16727604)
+            await target_channel.send(embed=embed)
     
     @commands.Cog.listener()
     async def on_message(self, message: discord.Message):
@@ -30,7 +34,7 @@ class Spam(commands.Cog):
         
         spam_channel = self.bot.get_channel(SPAM_CHANNEL_ID)
         spam_list_channel = self.bot.get_channel(SPAM_CHANNEL_LIST_ID)
-        
+
         if spam_channel or spam_list_channel is None:
             try:
                 spam_channel = self.bot.get_channel(SPAM_CHANNEL_ID)
@@ -54,6 +58,7 @@ class Spam(commands.Cog):
         )
         
         if message.channel.id == SPAM_CHANNEL_ID:
+            await message.author.kick(reason="Spamming/Sending sus links")
             await message.delete()
             await spam_list_channel.send(embed=embed)
 
