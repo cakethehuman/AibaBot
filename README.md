@@ -15,7 +15,8 @@ Follow these steps to set up and run AibaBot locally.
 
 Make sure you have the following installed:
 
-- Python
+- Python 3.14+
+- uv
 - Docker
 - Git
 
@@ -30,10 +31,10 @@ Replace `<repository-url>` with your repository's URL.
 
 ### 2. Install Dependencies
 
-Install the required Python packages:
+Install the required Python packages with `uv`:
 
 ```bash
-pip install -r requirements.txt
+uv sync
 ```
 
 ### 3. Configure Environment Variables
@@ -47,6 +48,12 @@ cp .env.example .env
 Fill in the required environment variables in `.env` before running the application.
 
 **Important:** Never commit your `.env` file or expose API keys and other sensitive credentials.
+
+To run the bot locally after configuring `.env`:
+
+```bash
+uv run python main.py
+```
 
 ### 4. Run with Docker
 
@@ -80,7 +87,9 @@ AibaBot/
 ├── README.md
 ├── docker-compose.yml
 ├── main.py
-└── requirements.txt
+├── .python-version
+├── pyproject.toml
+└── uv.lock
 ```
 
 ## License

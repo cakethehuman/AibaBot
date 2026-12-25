@@ -1,0 +1,12 @@
+[project]
+name = "aiba-bot"
+version = "0.1.0"
+description = "Guide bot developed to assist members of UKM Soushin — Tarumanagara Nihonbu"
+requires-python = ">=3.14"
+dependencies = [
+    "discord.py==2.7.1",
+    "pydantic-settings==2.14.2",
+]
+
+[tool.uv]
+package = false
