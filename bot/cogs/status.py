@@ -1,5 +1,4 @@
 import asyncio
-import io
 import logging
 from typing import Any
 
@@ -12,26 +11,12 @@ from bot.core.status import get_status
 
 logger = logging.getLogger(__name__)
 
+SERVER_HOST = "Soushin-Server.aternos.me"
+EMBED_COLOR = 0xFF4254
 
-def _is_online(data: dict[str, Any]) -> bool:
-    if not data.get("online"):
-        return False
 
-    players = data.get("players") or {}
-    version = data.get("version") or {}
-    motd = ((data.get("motd") or {}).get("clean") or "").lower()
-    version_name = (version.get("name_clean") or "").lower()
-
-    if (
-        players.get("max", 0) == 0
-        or version.get("protocol", -1) < 0
-        or "offline" in motd
-        or "offline" in version_name
-    ):
-        return False
-
-    return True
-
+def _is_online(status: dict[str, Any]) -> bool:
+    return bool(status.get("online"))
 
 class Status(commands.Cog):
     def __init__(self, bot: commands.Bot) -> None:
@@ -45,27 +30,47 @@ class Status(commands.Cog):
 
     @tasks.loop(minutes=15)
     async def update_status_vc(self) -> None:
-        target_channel = self.bot.get_channel(settings.PLAYER_COUNT_VC_ID)
-        if not isinstance(target_channel, discord.VoiceChannel):
-            logger.warning("Player count voice channel %s not found.", settings.PLAYER_COUNT_VC_ID)
+        status_channel = self.bot.get_channel(settings.SERVER_STATUS_VC_ID)
+        player_channel = self.bot.get_channel(settings.SERVER_PLAYER_VC_ID)
+
+        if not isinstance(status_channel, discord.VoiceChannel):
+            logger.warning(
+                "Server Status voice channel %s not found.",
+                settings.SERVER_STATUS_VC_ID,
+            )
             return
 
-        text, _ = await asyncio.to_thread(get_status)
-        if text is None:
+        if not isinstance(player_channel, discord.VoiceChannel):
+            logger.warning(
+                "Player count voice channel %s not found.",
+                settings.SERVER_PLAYER_VC_ID,
+            )
+            return
+
+        status = await asyncio.to_thread(get_status)
+        if status is None:
             logger.warning("Failed to fetch Minecraft server status.")
             return
 
-        if _is_online(text):
-            online_players = (text.get("players") or {}).get("online", 0)
-            new_name = f"Server Status: 🟢 Online ({online_players})"
+        if _is_online(status):
+            online_players = status.get("onlinePlayers", 0)
+            new_name_status = "Server Status: 🟢 Online"
+            new_name_players = f"Players: {online_players}"
         else:
-            new_name = "Server Status: 🔴 Offline"
+            new_name_status = "Server Status: 🔴 Offline"
+            new_name_players = "Players: Server Not Online"
 
-        if target_channel.name != new_name:
+        if status_channel.name != new_name_status:
             try:
-                await target_channel.edit(name=new_name)
+                await status_channel.edit(name=new_name_status)
             except discord.HTTPException as exc:
                 logger.error("Failed to update status voice channel: %s", exc)
+
+        if player_channel.name != new_name_players:
+            try:
+                await player_channel.edit(name=new_name_players)
+            except discord.HTTPException as exc:
+                logger.error("Failed to update player count voice channel: %s", exc)
 
     @update_status_vc.before_loop
     async def before_update_status_vc(self) -> None:
@@ -76,31 +81,28 @@ class Status(commands.Cog):
     async def minecraft_status(self, interaction: discord.Interaction) -> None:
         await interaction.response.defer()
 
-        text, image = await asyncio.to_thread(get_status)
-        if text is None:
+        status = await asyncio.to_thread(get_status)
+        if status is None:
             await interaction.followup.send("Failed to fetch server status.")
             return
 
-        online = _is_online(text)
-        host = text.get("host", "Unknown")
-        players = text.get("players") or {}
-        status_line = (
-            f"🟢 Online ({players.get('online', 0)}/{players.get('max', 0)})"
-            if online
-            else "🔴 Offline"
+        status_label = "🟢 Online" if _is_online(status) else "🔴 Offline"
+        online_players = status.get("onlinePlayers", 0)
+        max_players = status.get("maxPlayers", 20)
+        players = status.get("players") or []
+        player_list = ", ".join(players) if players else "No Players"
+
+        description = "\n".join(
+            [
+                f"**Host:** {SERVER_HOST}",
+                f"**Status:** {status_label}",
+                f"**Player Count:** {online_players}/{max_players}",
+                f"**Players:** {player_list}",
+            ]
         )
 
-        embed = discord.Embed(
-            description=f"Host: {host}\nStatus: {status_line}",
-            color=16727604,
-        )
-
-        if image is not None:
-            file = discord.File(fp=io.BytesIO(image), filename="status.png")
-            embed.set_image(url="attachment://status.png")
-            await interaction.followup.send(embed=embed, file=file)
-        else:
-            await interaction.followup.send(embed=embed)
+        embed = discord.Embed(description=description, color=EMBED_COLOR)
+        await interaction.followup.send(embed=embed)
 
 
 async def setup(bot: commands.Bot) -> None:
