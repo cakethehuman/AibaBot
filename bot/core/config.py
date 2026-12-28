@@ -39,6 +39,12 @@ class Settings(BaseSettings):
     DMS_CLOSED_ROLE: int | None = None
     ASK_TO_DM_ROLE: int | None = None
     
+    PLAYER_COUNT_VC_ID: int | None = None
+    BPH_ROLE_ID: int | None= None
+    
+    HTTPS_TEXT_REQ: str | None = None
+    IMAGE_TEXT_REQ: str | None = None
+    
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
 
 

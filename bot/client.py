@@ -29,7 +29,7 @@ class MyBot(commands.Bot):
         self.add_view(FakultasButton())
         self.add_view(PronounsButton())
         self.add_view(DmButton())
-        logger.info("Persistent view 'Kelas Roles Button' has been registered.")
+        logger.info("Persistent view buttons has been registered.")
         cogs_path = Path(__file__).parent / "cogs"
         for file in cogs_path.glob("*.py"):
             if file.stem == "__init__":
