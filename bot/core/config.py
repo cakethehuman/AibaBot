@@ -39,7 +39,9 @@ class Settings(BaseSettings):
     DMS_CLOSED_ROLE: int | None = None
     ASK_TO_DM_ROLE: int | None = None
     
-    PLAYER_COUNT_VC_ID: int | None = None
+    SERVER_STATUS_VC_ID: int | None = None
+    SERVER_PLAYER_VC_ID: int | None = None
+    
     BPH_ROLE_ID: int | None= None
     
     HTTPS_TEXT_REQ: str | None = None
